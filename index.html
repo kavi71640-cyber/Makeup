@@ -415,6 +415,65 @@ footer {
 </div>
 </div>
 
+<!-- Cart Section -->
+<section class="feature-section" id="cart">
+    <h2>🛒 My Shopping Cart</h2>
+    <div id="cartItems">Your cart is empty.</div>
+    <h3 id="cartTotal">Total: ₹0</h3>
+    <button class="btn" onclick="goCheckout()">Checkout</button>
+</section>
+
+<!-- Wishlist Section -->
+<section class="feature-section" id="wishlist">
+    <h2>❤️ My Wishlist</h2>
+    <div id="wishlistItems">Your wishlist is empty.</div>
+</section>
+
+<!-- Checkout Section -->
+<section class="feature-section" id="checkout">
+    <h2>📦 Checkout</h2>
+
+    <div class="checkout-box">
+        <input type="text" id="customerName"
+               placeholder="Full Name">
+
+        <input type="text" id="customerAddress"
+               placeholder="Delivery Address">
+
+        <input type="tel" id="customerPhone"
+               placeholder="Phone Number">
+
+        <h3>Select Payment Method</h3>
+
+        <select id="paymentMethod">
+            <option value="COD">Cash on Delivery</option>
+            <option value="UPI">UPI Payment (Demo)</option>
+        </select>
+
+        <button class="btn" onclick="placeOrder()">
+            Place Order
+        </button>
+    </div>
+</section>
+
+<!-- Admin Dashboard -->
+<section class="feature-section" id="admin">
+    <h2>⚙️ Admin Dashboard</h2>
+
+    <div class="admin-card">
+        <h3>Total Products</h3>
+        <h2 id="productCount">0</h2>
+    </div>
+
+    <div class="admin-card">
+        <h3>Total Orders</h3>
+        <h2 id="orderCount">0</h2>
+    </div>
+
+    <h3>Customer Orders</h3>
+    <div id="adminOrders">No orders yet.</div>
+</section>
+
 <!-- About Section -->
 <section class="about" id="about">
     <h2>About kavipriya Beauty</h2>
@@ -440,10 +499,353 @@ footer {
     <p>© 2026 kavipriya Beauty | All Rights Reserved</p>
 </footer>
 
-<script>
-function buy(product) {
-    alert("Thank you for choosing " + product + "!");
+
+// Store data
+let cart = JSON.parse(localStorage.getItem("beautyCart")) || [];
+let wishlist = JSON.parse(localStorage.getItem("beautyWishlist")) || [];
+let orders = JSON.parse(localStorage.getItem("beautyOrders")) || [];
+let users = JSON.parse(localStorage.getItem("beautyUsers")) || [];
+let currentUser = localStorage.getItem("beautyCurrentUser") || "";
+let authMode = "login";
+
+// Save data
+function saveData() {
+    localStorage.setItem("beautyCart", JSON.stringify(cart));
+    localStorage.setItem("beautyWishlist", JSON.stringify(wishlist));
+    localStorage.setItem("beautyOrders", JSON.stringify(orders));
+    localStorage.setItem("beautyUsers", JSON.stringify(users));
 }
+
+// Login and Register
+function openLogin() {
+    document.getElementById("authBox").style.display = "flex";
+    authMode = "login";
+    updateAuthForm();
+}
+
+function closeLogin() {
+    document.getElementById("authBox").style.display = "none";
+}
+
+function switchAuth() {
+    authMode = authMode === "login" ? "register" : "login";
+    updateAuthForm();
+}
+
+function updateAuthForm() {
+    document.getElementById("authTitle").innerText =
+        authMode === "login" ? "Login" : "Register";
+
+    document.getElementById("authSubmit").innerText =
+        authMode === "login" ? "Login" : "Register";
+
+    document.getElementById("authName").classList.toggle(
+        "hidden", authMode === "login"
+    );
+
+    document.getElementById("authName").required =
+        authMode === "register";
+
+    document.getElementById("authSwitch").innerHTML =
+        authMode === "login"
+        ? `Don't have an account?
+           <a href="#" onclick="switchAuth(); return false;">Register</a>`
+        : `Already have an account?
+           <a href="#" onclick="switchAuth(); return false;">Login</a>`;
+}
+
+document.getElementById("authForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    let name = document.getElementById("authName").value.trim();
+    let email = document.getElementById("authEmail").value.trim();
+    let password = document.getElementById("authPassword").value;
+
+    if (authMode === "register") {
+        if (users.some(user => user.email === email)) {
+            alert("Email already registered!");
+            return;
+        }
+
+        users.push({ name, email, password });
+        saveData();
+
+        alert("Registration successful! Please login.");
+        authMode = "login";
+        updateAuthForm();
+        this.reset();
+    } else {
+        let user = users.find(
+            user => user.email === email && user.password === password
+        );
+
+        if (user) {
+            currentUser = user.name;
+            localStorage.setItem("beautyCurrentUser", currentUser);
+            alert("Welcome " + currentUser + "!");
+            closeLogin();
+            this.reset();
+        } else {
+            alert("Invalid email or password!");
+        }
+    }
+});
+
+// Show logged-in user
+if (currentUser) {
+    console.log("Welcome " + currentUser);
+}
+
+// Buy Now button - add to cart
+function buy(product) {
+    let cards = document.querySelectorAll(".card");
+    let selectedCard = [...cards].find(card =>
+        card.querySelector("h3")?.innerText === product
+    );
+
+    if (!selectedCard) return;
+
+    let priceText = selectedCard.querySelector(".price").innerText;
+    let price = Number(priceText.replace(/[^\d]/g, ""));
+
+    let existing = cart.find(item => item.name === product);
+
+    if (existing) {
+        existing.quantity++;
+    } else {
+        cart.push({ name: product, price: price, quantity: 1 });
+    }
+
+    saveData();
+    renderCart();
+    alert(product + " added to cart!");
+}
+
+// Add wishlist buttons to every product card
+document.querySelectorAll(".card").forEach(card => {
+    let product = card.querySelector("h3").innerText;
+
+    let button = document.createElement("button");
+    button.className = "btn";
+    button.innerText = "❤️ Wishlist";
+    button.style.marginLeft = "5px";
+
+    button.onclick = function() {
+        addWishlist(product);
+    };
+
+    card.appendChild(button);
+});
+
+// Wishlist
+function addWishlist(product) {
+    if (!wishlist.includes(product)) {
+        wishlist.push(product);
+        saveData();
+        renderWishlist();
+        alert("Added to wishlist!");
+    } else {
+        alert("Already in wishlist!");
+    }
+}
+
+function removeWishlist(product) {
+    wishlist = wishlist.filter(item => item !== product);
+    saveData();
+    renderWishlist();
+}
+
+// Search products
+function searchProducts() {
+    let search = document.getElementById("searchInput")
+        .value.toLowerCase();
+
+    document.querySelectorAll(".card").forEach(card => {
+        let name = card.querySelector("h3").innerText.toLowerCase();
+
+        card.style.display = name.includes(search) ? "" : "none";
+    });
+}
+
+// Display cart
+function renderCart() {
+    let container = document.getElementById("cartItems");
+    let total = 0;
+
+    if (cart.length === 0) {
+        container.innerHTML = "Your cart is empty.";
+    } else {
+        container.innerHTML = cart.map((item, index) => {
+            total += item.price * item.quantity;
+
+            return `
+                <div class="feature-item">
+                    <b>${item.name}</b> -
+                    ₹${item.price} × ${item.quantity}
+                    <button class="btn"
+                        onclick="removeCart(${index})">
+                        Remove
+                    </button>
+                </div>
+            `;
+        }).join("");
+    }
+
+    document.getElementById("cartTotal").innerText =
+        "Total: ₹" + total;
+}
+
+function removeCart(index) {
+    cart.splice(index, 1);
+    saveData();
+    renderCart();
+}
+
+// Display wishlist
+function renderWishlist() {
+    let container = document.getElementById("wishlistItems");
+
+    if (wishlist.length === 0) {
+        container.innerHTML = "Your wishlist is empty.";
+        return;
+    }
+
+    container.innerHTML = wishlist.map(product => `
+        <div class="feature-item">
+            ${product}
+            <button class="btn"
+                onclick="removeWishlist('${product.replace(/'/g, "\\'")}')">
+                Remove
+            </button>
+        </div>
+    `).join("");
+}
+
+// Checkout
+function goCheckout() {
+    if (!currentUser) {
+        alert("Please login before checkout.");
+        openLogin();
+        return;
+    }
+
+    if (cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+
+    document.getElementById("checkout").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// Place order and demo payment
+function placeOrder() {
+    let name = document.getElementById("customerName").value.trim();
+    let address = document.getElementById("customerAddress").value.trim();
+    let phone = document.getElementById("customerPhone").value.trim();
+    let payment = document.getElementById("paymentMethod").value;
+
+    if (!name || !address || !phone) {
+        alert("Please fill all delivery details.");
+        return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+        alert("Enter a valid 10-digit phone number.");
+        return;
+    }
+
+    if (!currentUser) {
+        alert("Please login first.");
+        openLogin();
+        return;
+    }
+
+    if (cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+
+    let total = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity, 0
+    );
+
+    if (payment === "UPI") {
+        alert("Demo UPI payment selected. No real money will be transferred.");
+    }
+
+    let order = {
+        customer: name,
+        email: currentUser,
+        address: address,
+        phone: phone,
+        payment: payment,
+        total: total,
+        items: [...cart],
+        date: new Date().toLocaleString()
+    };
+
+    orders.push(order);
+    cart = [];
+
+    saveData();
+    renderCart();
+    renderAdmin();
+
+    document.getElementById("customerName").value = "";
+    document.getElementById("customerAddress").value = "";
+    document.getElementById("customerPhone").value = "";
+
+    alert("Order placed successfully! Total: ₹" + total);
+}
+
+// Admin Dashboard
+function openAdmin() {
+    let password = prompt("Enter Admin Password:");
+
+    if (password === "beauty123") {
+        document.getElementById("admin").scrollIntoView({
+            behavior: "smooth"
+        });
+        renderAdmin();
+    } else if (password !== null) {
+        alert("Incorrect admin password!");
+    }
+}
+
+function renderAdmin() {
+    document.getElementById("productCount").innerText =
+        document.querySelectorAll(".card").length;
+
+    document.getElementById("orderCount").innerText =
+        orders.length;
+
+    let container = document.getElementById("adminOrders");
+
+    if (orders.length === 0) {
+        container.innerHTML = "No orders yet.";
+        return;
+    }
+
+    container.innerHTML = orders.map((order, index) => `
+        <div class="feature-item">
+            <b>Order ${index + 1}</b><br>
+            Customer: ${order.customer}<br>
+            Email: ${order.email}<br>
+            Address: ${order.address}<br>
+            Phone: ${order.phone}<br>
+            Payment: ${order.payment}<br>
+            Total: ₹${order.total}<br>
+            Date: ${order.date}
+        </div>
+    `).join("");
+}
+
+// Initial display
+renderCart();
+renderWishlist();
+renderAdmin();
 
     
 /* Login and Register */
