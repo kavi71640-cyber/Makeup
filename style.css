@@ -19,7 +19,7 @@ body {
 /* Navigation Bar */
 header {
     background-color: #e75480;
-    color: white;
+    color: black;
     padding: 20px 8%;
     display: flex;
     justify-content: space-between;
